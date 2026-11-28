@@ -368,7 +368,14 @@ function studioLoggedIn(): bool {
   if (!preg_match('/^[a-f0-9]{64}$/', $t)) return false;
   $s = db()->prepare('SELECT expires FROM sessions WHERE h = ?'); $s->execute([hash('sha256', $t)]);
   $exp = $s->fetchColumn();
-  return $exp !== false && (int)$exp > time();
+  if ($exp === false || (int)$exp <= time()) return false;
+  // Wird der Kalender genutzt, verlängert sich die Anmeldung automatisch (wichtig für die Web-App auf dem iPhone)
+  if ((int)$exp - time() < (SESSION_DAYS - 1) * 86400) {
+    $new = time() + SESSION_DAYS * 86400;
+    db()->prepare('UPDATE sessions SET expires = ? WHERE h = ?')->execute([$new, hash('sha256', $t)]);
+    sessionCookie($t, $new);
+  }
+  return true;
 }
 function startSession(): void {
   $t = bin2hex(random_bytes(32)); $exp = time() + SESSION_DAYS * 86400;

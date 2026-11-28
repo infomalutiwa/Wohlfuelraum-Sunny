@@ -39,6 +39,48 @@ const ICON={
   lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>'
 };
 
+/* ---------- iPhone / iPad ---------- */
+const ua=navigator.userAgent;
+const isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const inApp=isIOS&&(/FBAN|FBAV|Instagram|GSA\/|Line\/|LinkedInApp|Snapchat|TikTok|WhatsApp/.test(ua)||!/Safari\//.test(ua));
+document.documentElement.classList.toggle('ios',isIOS);
+document.documentElement.classList.toggle('standalone',standalone);
+let hinted=false;
+function maybeHint(){
+  if(hinted||!isIOS||standalone)return;hinted=true;
+  let last=0;try{last=+localStorage.getItem('sunny-a2hs')||0}catch(e){}
+  if(Date.now()-last<7*864e5)return;   // nach „Später“ eine Woche Ruhe
+  setTimeout(()=>showHint(false),1200);
+}
+const SHARE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1.5"/></svg>';
+const ADDSQ='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+const DOTS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/></svg>';
+function showHint(manual){
+  const box=document.getElementById('a2hs'),ipad=/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  box.innerHTML=inApp?`
+    <img src="/img/apple-touch-icon.png" alt="" width="56" height="56">
+    <h2 id="a2hs-t">Bitte in Safari öffnen</h2>
+    <p>Diese Seite ist in einer anderen App geöffnet. Als App auf den Home-Bildschirm geht es nur über Safari.</p>
+    <ol><li><span class="st">1</span><span>Tippe auf „Link kopieren“.</span></li><li><span class="st">2</span><span>Öffne Safari und füge den Link in die Adresszeile ein.</span></li></ol>
+    <div class="a2hs-b"><button type="button" class="au-btn" id="a2hs-copy">Link kopieren</button><button type="button" class="txt" id="a2hs-later">Später</button></div>`:`
+    <img src="/img/apple-touch-icon.png" alt="" width="56" height="56">
+    <h2 id="a2hs-t">Als App auf dein ${ipad?'iPad':'iPhone'}</h2>
+    <p>So öffnest du den Kalender mit einem Tipp vom Home-Bildschirm, ganz ohne Safari-Leiste.</p>
+    <ol>
+      <li><span class="st">1</span><span>Tippe in Safari auf <i class="ico">${SHARE}</i> <b>Teilen</b>. Siehst du es nicht, tippe zuerst auf <i class="ico">${DOTS}</i>${ipad?' oben rechts':' unten rechts'}.</span></li>
+      <li><span class="st">2</span><span>Wähle <i class="ico">${ADDSQ}</i> <b>Zum Home-Bildschirm</b>. Eventuell etwas nach unten scrollen.</span></li>
+      <li><span class="st">3</span><span>Tippe oben rechts auf <b>Hinzufügen</b>.</span></li>
+    </ol>
+    <p class="a2hs-note">Danach öffnest du den Kalender über das Sunny-Symbol und meldest dich dort einmal mit deinem Passwort an.</p>
+    <div class="a2hs-b"><button type="button" class="au-btn" id="a2hs-ok">Verstanden</button>${manual?'':'<button type="button" class="txt" id="a2hs-later">Später erinnern</button>'}</div>`;
+  box.hidden=false;requestAnimationFrame(()=>box.classList.add('on'));
+  const close=()=>{box.classList.remove('on');setTimeout(()=>box.hidden=true,260);try{localStorage.setItem('sunny-a2hs',String(Date.now()))}catch(e){}};
+  box.querySelector('#a2hs-ok')&&(box.querySelector('#a2hs-ok').onclick=close);
+  box.querySelector('#a2hs-later')&&(box.querySelector('#a2hs-later').onclick=close);
+  box.querySelector('#a2hs-copy')&&(box.querySelector('#a2hs-copy').onclick=async e=>{try{await navigator.clipboard.writeText(location.origin+'/studio/');e.target.textContent='Kopiert'}catch(x){e.target.textContent=location.origin+'/studio/'}});
+}
+
 /* ---------- Anmeldung ---------- */
 try{localStorage.removeItem('sunny-studio-k')}catch(e){}   // alter Link-Zugang, wird nicht mehr genutzt
 let resetTok=new URLSearchParams(location.hash.slice(1)).get('reset');
@@ -48,7 +90,7 @@ let started=false;
 function lock(mode){
   $('#app').hidden=true;$('#locked').hidden=false;closeSheet&&dlg?.open&&dlg.close();
   const f=$('#au-fields'),go=$('#au-go'),alt=$('#au-alt'),sub=$('#au-sub'),t=$('#au-t'),err=$('#au-err');err.textContent='';go.disabled=false;go.hidden=false;
-  const pw=(id,ac,ph)=>`<label class="fld"><span>${ph}</span><input type="password" id="${id}" autocomplete="${ac}" required minlength="10" maxlength="200"></label>`;
+  const pw=(id,ac,ph)=>`<label class="fld"><span>${ph}</span><input type="password" id="${id}" autocomplete="${ac}" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" required minlength="10" maxlength="200"></label>`;
   if(mode==='login'){t.textContent='Studio-Kalender';sub.textContent='Melde dich mit deinem Passwort an.';f.innerHTML=pw('au-pw','current-password','Passwort');go.textContent='Anmelden';alt.textContent='Passwort vergessen?';alt.hidden=false;alt.onclick=()=>lock('forgot')}
   if(mode==='setup'){t.textContent='Zugang einrichten';sub.innerHTML='Zum Schutz deiner Kundendaten braucht der Kalender ein Passwort. Wir schicken dir dafür einen Link an <b>info@wohlfuehlraum-sunny.de</b>.';f.innerHTML='';go.textContent='Link senden';alt.hidden=true}
   if(mode==='forgot'){t.textContent='Passwort vergessen';sub.innerHTML='Wir schicken einen Link zum Festlegen eines neuen Passworts an <b>info@wohlfuehlraum-sunny.de</b>.';f.innerHTML='';go.textContent='Link senden';alt.textContent='Zurück zur Anmeldung';alt.hidden=false;alt.onclick=()=>lock('login')}
@@ -56,7 +98,8 @@ function lock(mode){
   if(mode==='reset'){t.textContent='Neues Passwort';sub.textContent='Mindestens 10 Zeichen. Am besten ein Satz, den du dir gut merken kannst.';f.innerHTML=pw('au-pw','new-password','Passwort')+pw('au-pw2','new-password','Wiederholen');go.textContent='Passwort speichern';alt.hidden=true}
   f.hidden=!f.innerHTML;
   $('#au-form').dataset.mode=mode;
-  setTimeout(()=>$('#au-pw')?.focus(),50);
+  if(!isIOS)setTimeout(()=>$('#au-pw')?.focus(),50);   // iPhone: Tastatur nicht ungefragt aufklappen
+  maybeHint();
 }
 $('#au-form').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -258,12 +301,12 @@ function step(n){
   const c=S.cur;
   if(S.view==='day')S.cur=add(c,n);else if(S.view==='week')S.cur=add(c,7*n);else S.cur=new Date(c.getFullYear(),c.getMonth()+n,1);
   if(S.view!=='month')S.sel=iso(S.cur);
-  else if(isMobile()){const s=day(S.sel);if(s.getMonth()!==S.cur.getMonth()||s.getFullYear()!==S.cur.getFullYear())S.sel=iso(S.cur)}
+  else if(isMobile()){const s=day(S.sel),t=today(),same=d=>d.getMonth()===S.cur.getMonth()&&d.getFullYear()===S.cur.getFullYear();if(!same(s))S.sel=same(t)?iso(t):iso(S.cur)}
   S.scrollTo=true;load();
 }
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 $('#today').onclick=()=>{S.cur=today();S.sel=iso(S.cur);S.scrollTo=true;load()};
-$('#add').onclick=()=>openEditor({date:S.view==='month'&&!isMobile()?iso(today()):S.sel});
+$('#add').onclick=()=>{const t=iso(today());openEditor({date:S.view==='month'&&!isMobile()?t:(S.sel<t?t:S.sel)})};
 $('#view').addEventListener('click',e=>{
   const evb=e.target.closest('[data-id]');
   if(evb){const ev=(S.data.events||[]).find(x=>x.id===evb.dataset.id);if(ev)openEvent(ev);return}
@@ -278,6 +321,14 @@ $('#view').addEventListener('click',e=>{
   if(col){const r=col.getBoundingClientRect(),y=e.clientY-r.top,m=Math.floor((S.minH*60+y/hourPx()*60)/15)*15;openEditor({date:col.dataset.d,start:m})}
 });
 mq.addEventListener('change',()=>{if(S.sec==='cal')render()});
+/* Wischen nach links/rechts blättert (Handy), senkrechtes Scrollen bleibt unberührt */
+(()=>{
+  let x0=0,y0=0,t0=0,on=false;
+  const v=document.getElementById('view');
+  v.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('.days,.gscroll .ev'))return;on=true;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  v.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(Date.now()-t0<600&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)step(dx<0?1:-1)},{passive:true});
+})();
 document.addEventListener('keydown',e=>{
   if($('#sheet').open||e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)||S.sec!=='cal')return;
   const k=e.key;
@@ -293,6 +344,16 @@ function sheet(title,left,right,body){
   sin.querySelector('.sh-body').scrollTop=0;
 }
 function closeSheet(){if(dlg.open)dlg.close()}
+/* Sheet wie bei iOS nach unten wegwischen (nur Handy, nur an der Kopfleiste) */
+(()=>{
+  let y0=0,t0=0,dy=0,drag=false;
+  sin.addEventListener('pointerdown',e=>{if(!isMobile()||e.pointerType==='mouse'||!e.target.closest('.sh-bar')||e.target.closest('button'))return;drag=true;y0=e.clientY;t0=performance.now();dy=0;sin.style.transition='none';sin.setPointerCapture(e.pointerId)});
+  sin.addEventListener('pointermove',e=>{if(!drag)return;dy=Math.max(0,e.clientY-y0);sin.style.transform=`translateY(${dy}px)`});
+  const end=()=>{if(!drag)return;drag=false;const v=dy/Math.max(1,performance.now()-t0);sin.style.transition='';
+    if(dy>120||v>.6){sin.style.transform='translateY(100%)';setTimeout(()=>{closeSheet();sin.style.transform=''},220)}else sin.style.transform=''};
+  sin.addEventListener('pointerup',end);sin.addEventListener('pointercancel',end);
+  dlg.addEventListener('close',()=>{sin.style.transform='';sin.style.transition=''});
+})();
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeSheet()});
 sin.addEventListener('submit',e=>e.preventDefault());
 const kv=(k,v)=>v?`<div class="kv"><dt>${esc(k)}</dt><dd>${v}</dd></div>`:'';
@@ -365,14 +426,14 @@ function openEditor(pre,ev){
       <div class="group"><label class="fld"><span>Grund</span><input id="f-note" value="${esc(E.note)}" placeholder="z. B. Pause, Arzttermin" maxlength="80"></label></div>`:`
       <div class="ghd">Kundin</div>
       <div class="group">
-        <label class="fld"><span>Name</span><input id="f-name" value="${esc(E.name)}" placeholder="Vor- und Nachname" autocomplete="off" maxlength="80"></label>
-        <label class="fld"><span>Telefon</span><input id="f-phone" type="tel" value="${esc(E.phone)}" placeholder="optional" autocomplete="off" maxlength="40"></label>
-        <label class="fld"><span>E-Mail</span><input id="f-email" type="email" value="${esc(E.email)}" placeholder="optional" autocomplete="off" maxlength="120"></label>
+        <label class="fld"><span>Name</span><input id="f-name" value="${esc(E.name)}" placeholder="Vor- und Nachname" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="80"></label>
+        <label class="fld"><span>Telefon</span><input id="f-phone" type="tel" inputmode="tel" value="${esc(E.phone)}" placeholder="optional" autocomplete="off" enterkeyhint="next" maxlength="40"></label>
+        <label class="fld"><span>E-Mail</span><input id="f-email" type="email" inputmode="email" value="${esc(E.email)}" placeholder="optional" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="120"></label>
       </div>
       <div class="ghd">Leistungen</div>
       <div class="group">
         <div class="svc-pick"><div class="tokens" id="f-tok"></div>
-          <div class="search">${ICON.search}<input id="f-q" type="search" placeholder="Leistung suchen" autocomplete="off" aria-label="Leistung suchen"></div>
+          <div class="search">${ICON.search}<input id="f-q" type="search" placeholder="Leistung suchen" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Leistung suchen"></div>
           <div class="svc-list" id="f-svc"></div></div>
         <label class="fld"><span>Sonstiges</span><input id="f-custom" value="${esc(E.custom)}" placeholder="z. B. Beratung" maxlength="80"></label>
       </div>`}
@@ -402,7 +463,7 @@ function openEditor(pre,ev){
     $('#f-end').onchange=()=>{E.manualEnd=true;read();dur();check()};
     $('#f-all')&&($('#f-all').onchange=e=>{if(e.target.checked){E.start=360;E.end=1320}else{E.start=480;E.end=540}$('#f-start').value=hhmm(E.start);$('#f-end').value=hhmm(E.end);check()});
     dur();check();
-    if(!ev&&!isB)setTimeout(()=>$('#f-name')?.focus({preventScroll:true}),isMobile()?380:60);
+    if(!ev&&!isB&&!isMobile())setTimeout(()=>$('#f-name')?.focus({preventScroll:true}),60);
   }
   function read(){
     const v=id=>{const el=$('#'+id);return el?el.value.trim():null};
@@ -544,9 +605,11 @@ function drawClosures(){
     :`<div class="group"><div class="empty"><b>Keine Sperrzeiten geplant</b>Trag Urlaub, Brückentage oder Schließtage ein. Diese Tage sind dann online nicht buchbar.</div><button type="button" class="row" id="c-first" style="justify-content:center;color:var(--tint);font-weight:500">Sperrzeit hinzufügen</button></div>`;
   h+='<div class="ghd">Feiertage in Baden-Württemberg</div><div class="group">'+holidays.map(x=>`<label class="row"><span class="main-t"><b>${esc(x.name)}</b><span>${esc(fLongY.format(day(x.date)))}</span></span><span class="trail" style="margin-right:4px">${x.open?'geöffnet':'geschlossen'}</span><input type="checkbox" class="sw" data-hol="${x.date}" ${x.open?'checked':''} aria-label="${esc(x.name)} geöffnet"></label>`).join('')+'</div><p class="gft">Feiertage sind automatisch gesperrt. Schalte einen Feiertag ein, wenn du an dem Tag trotzdem arbeiten möchtest.</p>';
   h+='<div class="ghd">Feste Öffnungszeiten</div><div class="group">'+[1,2,3,4,5,6,0].map(d=>`<div class="row"><span class="main-t"><b>${WDL[d]}</b></span><span class="trail">${hours[d]?hours[d].map(r=>r[0]+':00 – '+r[1]+':00').join('<br>'):'online nicht buchbar'}</span></div>`).join('')+'</div><p class="gft">Online buchbar sind nur diese Zeiten. Samstags-Termine nach Vereinbarung trägst du selbst ein. Für dauerhafte Änderungen melde dich bei deiner Webbetreuung.</p>';
-  h+='<div class="ghd">Konto</div><div class="group"><button type="button" class="row" data-logout><span class="main-t"><b style="color:var(--tint)">Abmelden</b></span></button><button type="button" class="row" data-logout data-all><span class="main-t"><b style="color:var(--tint)">Auf allen Geräten abmelden</b><span>z. B. wenn ein Handy verloren gegangen ist</span></span></button></div><p class="gft">Passwort ändern: abmelden und „Passwort vergessen?“ wählen.</p>';
+  h+='<div class="ghd">Konto</div><div class="group"><button type="button" class="row" data-logout><span class="main-t"><b style="color:var(--tint)">Abmelden</b></span></button><button type="button" class="row" data-logout data-all><span class="main-t"><b style="color:var(--tint)">Auf allen Geräten abmelden</b><span>z. B. wenn ein Handy verloren gegangen ist</span></span></button></div><p class="gft">Passwort ändern: abmelden und „Passwort vergessen?“ wählen.</p>'
+    +(isIOS&&!standalone?'<div class="group"><button type="button" class="row" id="a2hs-open"><span class="main-t"><b style="color:var(--tint)">Als App auf den Home-Bildschirm</b><span>Kalender wie eine App öffnen, ohne Safari-Leiste</span></span>'+ICON.chev+'</button></div>':'');
   box.innerHTML=h;
   $('#c-first')&&($('#c-first').onclick=()=>openClosure());
+  $('#a2hs-open')&&($('#a2hs-open').onclick=()=>showHint(true));
 }
 $('#closures').addEventListener('click',e=>{const r=e.target.closest('[data-c]');if(r)openClosure(S.clos.closures.find(c=>c.id===r.dataset.c))});
 $('#closures').addEventListener('change',async e=>{
@@ -614,7 +677,7 @@ async function poll(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started)poll()});
 
 /* Start */
-function start(){if(started){load();return}started=true;load();setInterval(poll,60000)}
+function start(){if(started){load();return}started=true;load();setInterval(poll,60000);maybeHint()}
 (async()=>{
   try{
     const me=await api('me');

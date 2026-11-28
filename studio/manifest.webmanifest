@@ -1,6 +1,7 @@
 {
   "name": "Wohlfühlraum Sunny · Studio-Kalender",
   "short_name": "Sunny Studio",
+  "id": "/studio/",
   "start_url": "/studio/",
   "scope": "/studio/",
   "display": "standalone",

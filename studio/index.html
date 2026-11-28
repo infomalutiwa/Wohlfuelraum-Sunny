@@ -12,11 +12,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sunny Studio">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="/img/favicon.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/dmserif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="studio.css?v=2">
+<link rel="stylesheet" href="studio.css?v=3">
 </head>
 <body>
 <div class="app" id="app" aria-busy="true" hidden>
@@ -83,7 +84,7 @@
     <h1 id="au-t">Studio-Kalender</h1>
     <p class="au-sub" id="au-sub"></p>
     <form id="au-form" novalidate>
-      <input type="text" name="username" value="Studio" autocomplete="username" hidden>
+      <input type="text" name="username" value="Wohlfühlraum Sunny Studio" autocomplete="username" class="vh" tabindex="-1" aria-hidden="true">
       <div class="group" id="au-fields"></div>
       <p class="err" id="au-err" role="alert"></p>
       <button type="submit" class="au-btn" id="au-go">Anmelden</button>
@@ -94,7 +95,8 @@
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-t"><form method="dialog" class="sheet-in" id="sheet-in" novalidate></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="a2hs" id="a2hs" role="dialog" aria-labelledby="a2hs-t" hidden></div>
 
-<script src="studio.js?v=2" defer></script>
+<script src="studio.js?v=3" defer></script>
 </body>
 </html>
