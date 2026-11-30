@@ -46,6 +46,7 @@ const SERVICES =
   ['id'=>'hs-classic','cat'=>'Head Spa','name'=>"Head Spa Classic",'minutes'=>45,'price'=>69],
   ['id'=>'hs-deluxe','cat'=>'Head Spa','name'=>"Head Spa Deluxe",'minutes'=>60,'price'=>89],
   ['id'=>'hs-premium','cat'=>'Head Spa','name'=>"Head Spa Premium",'minutes'=>90,'price'=>119],
+  ['id'=>'hs-styling','cat'=>'Head Spa','name'=>"Föhnen & Styling",'minutes'=>30,'price'=>35],
   ['id'=>'hs-kids','cat'=>'Head Spa','name'=>"Kids Head Spa (6–11 Jahre)",'minutes'=>30,'price'=>49],
   ['id'=>'hs-teen','cat'=>'Head Spa','name'=>"Teen Head Spa (12–17 Jahre)",'minutes'=>45,'price'=>59],
   ['id'=>'mani','cat'=>'Nägel','name'=>"Klassische Maniküre",'minutes'=>40,'price'=>32],
