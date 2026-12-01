@@ -1,8 +1,8 @@
 # Wohlfühlraum Sunny: Stand der Website
 
 Zum Weitermachen in einem neuen Chat: diese Datei zuerst lesen.
-Repo: `infomalutiwa/Wohlfuelraum-Sunny` (früher Sunny-Mails-Beauty), Branch `claude/new-session-xv9mjl`.
-Live: https://wohlfuehlraum-sunny.de/ (ALL-INKL). Branch `claude/new-session-xv9mjl`, Deploy automatisch per GitHub Actions.
+Repo: `infomalutiwa/Wohlfuelraum-Sunny` (früher Sunny-Mails-Beauty), Branch `main`.
+Live: https://wohlfuehlraum-sunny.de/ (ALL-INKL). Branch `main`, Deploy automatisch per GitHub Actions.
 
 ## Das Studio (aus den Instagram-Screenshots der Inhaberin)
 - Wohlfühlraum Sunny, "Dein Ort zum Aufblühen", Kosmetik · Nails · Fußpflege. Neueröffnung 01.11.2025.

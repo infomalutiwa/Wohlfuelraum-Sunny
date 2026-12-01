@@ -6,7 +6,7 @@ name: Deploy zu ALL-INKL
 
 on:
   push:
-    branches: [claude/new-session-xv9mjl]
+    branches: [main] # nur main geht live
   workflow_dispatch:
 
 concurrency:
