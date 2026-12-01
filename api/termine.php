@@ -42,10 +42,9 @@ if ($a === 'book') {
   requireOrigin();
   $in = jsonInput();
   if (!empty($in['website'])) out(200, ['ok' => false, 'error' => 'fields']);   // Honeypot
-  // Schutz gegen Massen- und Spaßbuchungen: pro Gerät/IP max. 5 pro Stunde und 8 pro Tag, insgesamt max. 40 pro Tag,
-  // Formular muss mindestens 5 Sekunden offen gewesen sein, pro Telefonnummer/E-Mail max. 3 offene Termine.
+  // Schutz gegen Massen- und Spaßbuchungen: pro Netz (IPv4 /24, IPv6 /48) max. 4 pro Stunde und 6 pro Tag, insgesamt max. 40 pro Tag,
+  // höchstens BOOKING['maxMinutes'] pro Buchung, Formular mind. 5 Sekunden offen, pro Telefonnummer/E-Mail max. 3 offene Termine.
   if ((int)($in['t'] ?? 0) < 5000) out(422, ['ok' => false, 'error' => 'fast']);
-  if (!rateLimit('book', 5) || !rateLimit('book-day', 8, 'Y-m-d')) out(429, ['ok' => false, 'error' => 'rate']);
 
   $date = (string)($in['date'] ?? '');
   $start = (int)($in['start'] ?? -1);
@@ -67,6 +66,7 @@ if ($a === 'book') {
   foreach ($ids as $i) { if (!isset($byId[$i])) out(422, ['ok' => false, 'error' => 'services']); $chosen[] = $byId[$i]; }
   $minutes = array_sum(array_column($chosen, 'minutes'));
   $need = (int)ceil($minutes / BLOCK) * BLOCK;
+  if ($need > BOOKING['maxMinutes']) out(422, ['ok' => false, 'error' => 'long']);
   $price = in_array(null, array_column($chosen, 'price'), true) ? null : array_sum(array_column($chosen, 'price'));
   $end = $start + $need;
 
@@ -85,6 +85,8 @@ if ($a === 'book') {
   $same = 0;
   foreach ($open->fetchAll() as $o) if (substr(preg_replace('/\D/', '', $o['phone']), -8) === $tail || ($email !== '' && strcasecmp($o['email'], $email) === 0)) $same++;
   if ($same >= 3) out(422, ['ok' => false, 'error' => 'limit']);
+  // Limits erst jetzt zählen, damit Tippfehler und zu kurzfristige Zeiten keine Versuche verbrauchen
+  if (!rateLimit('book', 4) || !rateLimit('book-day', 6, 'Y-m-d')) out(429, ['ok' => false, 'error' => 'rate']);
   if (!globalLimit('book-all', 40, 'Y-m-d')) {
     // Ungewöhnlich viele Buchungen an einem Tag: Studio einmal per Mail warnen
     if (globalLimit('book-alarm', 1, 'Y-m-d')) send(STUDIO_MAIL, 'Achtung: ungewöhnlich viele Online-Buchungen heute',

@@ -192,6 +192,7 @@ if ($a === 'save') {
     }
     $ins = $pdo->prepare('INSERT OR IGNORE INTO slots (d, m, booking_id) VALUES (?,?,?)');
     for ($m = $start; $m < $end; $m += BLOCK) $ins->execute([$date, $m, $id]);
+    if ($old) { refillSlots($date); if ($old['date'] !== $date) refillSlots($old['date']); }   // Überschneidungen bleiben belegt
     $pdo->exec('COMMIT');
   } catch (Throwable $e) {
     if ($pdo->inTransaction()) $pdo->exec('ROLLBACK');

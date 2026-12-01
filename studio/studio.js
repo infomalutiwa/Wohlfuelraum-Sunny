@@ -458,7 +458,7 @@ function openEditor(pre,ev){
     $('#f-save').onclick=save;
     $('#f-del')&&($('#f-del').onclick=()=>isB?doCancel(ev,false):confirmCancel(ev));
     if(!isB){drawSvc('');$('#f-q').oninput=e=>drawSvc(e.target.value);$('#f-email').oninput=()=>{read();notifyRow()};notifyRow()}
-    $('#f-date').onchange=()=>{read();check()};
+    $('#f-date').onchange=()=>{read();check();notifyRow()};
     $('#f-start').onchange=()=>{const d=E.end-E.start;read();const s=toMin($('#f-start').value);if(!isNaN(s)){E.start=s;E.end=Math.min(1440,s+d);$('#f-end').value=hhmm(Math.min(E.end,1439))}dur();check();notifyRow()};
     $('#f-end').onchange=()=>{E.manualEnd=true;read();dur();check()};
     $('#f-all')&&($('#f-all').onchange=e=>{if(e.target.checked){E.start=360;E.end=1320}else{E.start=480;E.end=540}$('#f-start').value=hhmm(E.start);$('#f-end').value=hhmm(E.end);check()});

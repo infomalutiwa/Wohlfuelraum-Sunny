@@ -22,6 +22,7 @@ const BOOKING = [
   'daysAhead' => 42,   // so viele Tage im Voraus buchbar
   'minLead'   => 120,  // frühestens so viele Minuten ab jetzt
   'slotStep'  => 30,   // Startzeiten im Abstand von 30 Minuten
+  'maxMinutes'=> 210,  // längste Online-Buchung (Wimpern entfernen + Mega-Volume-Neuset), länger nur telefonisch
   // Wochentag (0 = Sonntag) => [[von, bis], …] in Stunden. Fehlt ein Tag, ist er online nicht buchbar.
   'hours'     => [1 => [[8, 13]], 2 => [[8, 13], [15, 20]], 4 => [[8, 13], [15, 20]], 5 => [[10, 16]]],
 ];
@@ -155,11 +156,11 @@ function requireOrigin(): void {
 function validDate(string $d): bool {
   return (bool)preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int)substr($d, 5, 2), (int)substr($d, 8, 2), (int)substr($d, 0, 4));
 }
-/* Absender für Limits: IPv4 ganz, IPv6 als /64-Netz (sonst könnte man pro Anfrage eine neue Adresse nehmen) */
+/* Absender für Limits, gekürzt (Datenschutz): IPv4 als /24-Netz, IPv6 als /48-Netz */
 function clientKey(): string {
-  $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
-  $bin = @inet_pton($ip);
-  return ($bin !== false && strlen($bin) === 16) ? bin2hex(substr($bin, 0, 8)) : $ip;
+  $bin = @inet_pton((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+  if ($bin === false) return '';
+  return bin2hex(substr($bin, 0, strlen($bin) === 16 ? 6 : 3));
 }
 /* Zähler mit Dateisperre, damit gleichzeitige Anfragen das Limit nicht überspringen */
 function bump(string $file, int $max): bool {
@@ -176,7 +177,7 @@ function rateLimit(string $bucket, int $perHour, string $window = 'Y-m-d-H'): bo
   $key = hash('sha256', $bucket . clientKey() . date($window));
   $f = storeDir() . '/rl-' . substr($key, 0, 24);
   if (!bump($f, $perHour)) return false;
-  if (mt_rand(1, 20) === 1) foreach (glob(storeDir() . '/rl-*') ?: [] as $x) if (filemtime($x) < time() - 26 * 3600) @unlink($x);
+  foreach (glob(storeDir() . '/rl-*') ?: [] as $x) if (filemtime($x) < time() - 26 * 3600) @unlink($x);   // Datenschutz: Zähler nach gut einem Tag weg
   return true;
 }
 function globalLimit(string $bucket, int $max, string $window = 'Y-m-d-H'): bool {
@@ -344,11 +345,20 @@ function mailCustomerCancelledByStudio(array $b): bool {
       . para('Buch dir gern einen neuen Termin online oder melde dich telefonisch bzw. per WhatsApp unter ' . h(PHONE) . '.')
       . '<p>' . btn(SITE . '/business/termin.html', 'Neuen Termin buchen') . '</p>' . para('Herzliche Grüße<br>' . h(STUDIO_NAME))), STUDIO_MAIL);
 }
+/* Belegung eines Tages wieder vollständig machen: Blöcke aller übrigen gebuchten Termine/Blocker neu anlegen.
+   Nötig, weil sich Studio-Termine überschneiden dürfen und ein Block nur einem Termin gehört. Innerhalb einer Transaktion aufrufen. */
+function refillSlots(string $date): void {
+  $s = db()->prepare("SELECT id, start, end FROM bookings WHERE date = ? AND status = 'gebucht'"); $s->execute([$date]);
+  $ins = db()->prepare('INSERT OR IGNORE INTO slots (d, m, booking_id) VALUES (?,?,?)');
+  foreach ($s->fetchAll() as $b) for ($m = (int)$b['start']; $m < (int)$b['end']; $m += BLOCK) $ins->execute([$date, $m, $b['id']]);
+}
 function cancelBooking(string $id): void {
   $pdo = db();
   $pdo->exec('BEGIN IMMEDIATE');
   $pdo->prepare("UPDATE bookings SET status = 'storniert', cancelled_at = ? WHERE id = ?")->execute([date('c'), $id]);
   $pdo->prepare('DELETE FROM slots WHERE booking_id = ?')->execute([$id]);
+  $d = $pdo->prepare('SELECT date FROM bookings WHERE id = ?'); $d->execute([$id]);
+  if (($date = $d->fetchColumn()) !== false) refillSlots($date);
   $pdo->exec('COMMIT');
 }
 

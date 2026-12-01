@@ -18,6 +18,7 @@ const longDay=s=>new Date(s+'T00:00').toLocaleDateString('de-DE',{weekday:'long'
 const total=()=>st.svcs.reduce((a,s)=>a+s.minutes,0);
 const price=()=>st.svcs.some(s=>s.price==null)?null:st.svcs.reduce((a,s)=>a+s.price,0);
 const roundUp=m=>Math.ceil(m/BLOCK)*BLOCK;
+const tooLong=()=>C.maxMinutes&&roundUp(total())>C.maxMinutes;
 
 /* Leistungen: mehrere gleichzeitig wählbar */
 const sv=$('#bk-svc');
@@ -43,7 +44,7 @@ function freeCount(dateStr,minutes){
   return n;
 }
 function renderDays(){
-  const need=st.svcs.length?total():C.slotStep||30;
+  const need=st.svcs.length&&!tooLong()?total():C.slotStep||30;
   dy.innerHTML=days.map(d=>{
     const ds=iso(d),ci=info[ds],open=!!C.hours[d.getDay()]&&!closed.has(ds),n=open?freeCount(ds,need):0;
     const full=open&&n===0,few=open&&n!=null&&n>0&&n<=2;
@@ -90,6 +91,7 @@ async function slotsFor(dateStr,minutes){
 let req=0;
 async function renderSlots(){
   const box=$('#bk-slots'),my=++req;st.slot=null;
+  if(tooLong()){box.innerHTML=`<p class="none">Das sind zusammen mehr als ${fmtDur(C.maxMinutes)} Behandlungszeit. So lange Termine bitte telefonisch oder per WhatsApp vereinbaren: <a href="tel:+491733098632">0173\u00a03098632</a>. Oder wähle weniger Behandlungen.</p>`;update();return}
   if(!st.svcs.length||!st.day){box.innerHTML='<p class="none">Wähle zuerst Leistung und Tag.</p>';update();return}
   box.innerHTML='<p class="none">Lade freie Zeiten …</p>';update();
   try{const s=await slotsFor(st.day,total());if(my!==req)return;
@@ -137,6 +139,7 @@ function done(b){
 
 root.addEventListener('submit',async e=>{
   e.preventDefault();const err=$('#bk-err'),f=new FormData(root);err.textContent='';
+  if(tooLong()){err.textContent='So lange Termine bitte telefonisch vereinbaren: 0173\u00a03098632.';return}
   if(!st.svcs.length||!st.day||!st.slot){err.textContent='Bitte wähle Leistung, Tag und Uhrzeit.';return}
   const name=String(f.get('name')||'').trim(),phone=String(f.get('phone')||'').trim(),email=String(f.get('email')||'').trim(),note=String(f.get('note')||'').trim();
   if(!name){err.textContent='Bitte gib deinen Namen an.';return}
@@ -156,7 +159,8 @@ root.addEventListener('submit',async e=>{
       rate:'Zu viele Buchungen von diesem Gerät. Bitte ruf uns kurz an: 0173\u00a03098632.',
       limit:'Du hast schon 3 offene Termine bei uns. Für weitere Termine ruf uns bitte kurz an: 0173\u00a03098632.',
       fast:'Bitte prüfe kurz deine Angaben und tippe dann noch einmal auf „Termin verbindlich buchen“.',
-      phone:'Bitte prüfe deine Telefonnummer.',hours:'Diese Zeit ist leider nicht buchbar. Bitte wähle eine andere.'}[x.message];
+      phone:'Bitte prüfe deine Telefonnummer.',hours:'Diese Zeit ist leider nicht buchbar. Bitte wähle eine andere.',
+      long:'So lange Termine bitte telefonisch vereinbaren: 0173\u00a03098632.'}[x.message];
     err.textContent=m||'Das hat nicht geklappt. Bitte versuche es erneut oder ruf uns an: 0173\u00a03098632.';
     loadRange();renderSlots();
   }
