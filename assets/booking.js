@@ -143,6 +143,7 @@ root.addEventListener('submit',async e=>{
   if(!st.svcs.length||!st.day||!st.slot){err.textContent='Bitte wähle Leistung, Tag und Uhrzeit.';return}
   const name=String(f.get('name')||'').trim(),phone=String(f.get('phone')||'').trim(),email=String(f.get('email')||'').trim(),note=String(f.get('note')||'').trim();
   if(!name){err.textContent='Bitte gib deinen Namen an.';return}
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){err.textContent='Bitte prüfe deine E-Mail-Adresse.';return}
   if(phone.replace(/\D/g,'').length<6){err.textContent='Bitte gib deine Telefonnummer an, damit wir dich bei Fragen erreichen.';return}
   if(!$('#bk-ok').checked){err.textContent='Bitte bestätige die Datenschutzerklärung.';return}
   const go=$('#bk-go');go.disabled=true;go.textContent='Wird gebucht …';
@@ -162,7 +163,7 @@ root.addEventListener('submit',async e=>{
       phone:'Bitte prüfe deine Telefonnummer.',hours:'Diese Zeit ist leider nicht buchbar. Bitte wähle eine andere.',
       long:'So lange Termine bitte telefonisch vereinbaren: 0173\u00a03098632.'}[x.message];
     err.textContent=m||'Das hat nicht geklappt. Bitte versuche es erneut oder ruf uns an: 0173\u00a03098632.';
-    loadRange();renderSlots();
+    if(['taken','lead','hours'].includes(x.message)){loadRange();renderSlots()} // nur wenn die Zeit wirklich weg ist, sonst bleibt die Auswahl stehen
   }
 });
 update();renderSlots();
